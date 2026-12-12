@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeFingerprint": "ca4dcf1fcce9a56ce3abac67c56f5169caadc3676bda3a79d30571d1efbc21b0",
+  "runtimeFingerprint": "587a54fec5d3ee3f4c564d9e9f852fd753e9cf0a00869839f008e673aa6011d3",
   "inputs": [
     ".openai/hosting.json", "package.json", "package-lock.json", "vite.config.ts", "next.config.ts", "tsconfig.json",
     "tooling/framework-source-maps.mjs", "tooling/root-layout-import.mjs", "tooling/framework-imports.mjs",
@@ -51,11 +51,11 @@
       "files": { "dist/shared-CXQb6hk9.js": "535e235d200e8a61092d009b26f907f27026d48a25bafad7ab08349849cbb21a" }
     },
     {
-      "name": "react", "version": "19.2.8", "entryDirectory": ".",
+      "name": "react", "version": "19.2.9", "entryDirectory": ".",
       "files": {
         "index.js": "60caffdecbdc5db3bc4ec4e83df9488345ccb271d07533b9210bf5750918d97e",
         "jsx-runtime.js": "b392951a77d0a2e6a6bd017e49d768481ae5b63c4109c6c31f622cf7b2433edc",
-        "cjs/react.production.js": "d348b80a78c8ea0bd02b1990c7b7b514f5c276f9e74fee6e3976297585385961",
+        "cjs/react.production.js": "2198c352c00e3769baee8307b7e5b13f277e5af01e5fcd83e2d91abd229da955",
         "cjs/react-jsx-runtime.production.js": "1e46f15002696985e80c61d47aaa30dabb03c954270a690f5f7dfbbacfa9002b"
       }
     },
@@ -69,7 +69,7 @@
     }
   ],
   "proof": {
-    "basis": "Paired builds of the same final inventory-concurrency and packing application snapshot: all 91 JS/CSS executable bodies equivalent (58 byte-identical) after only six known generated identities and emitted filenames. Renamed chunks match exact source-map source order and contents; no alpha-renaming. This isolates adapter behavior, not application changes versus the previous release.",
+    "basis": "Paired builds of the same final Next.js 16.4.6, React 19.2.9 and React Router 7.18.7 application snapshot: all 91 JS/CSS executable bodies equivalent (58 byte-identical) after only six known generated identities and emitted filenames. Renamed chunks match exact source-map source order and contents; no alpha-renaming. This isolates adapter behavior, not application changes versus the previous release.",
     "defaultError": "The two SSR virtual-reference importers are framework-owned. The five-module default error closure is fully completed before the virtual module, has no TLA/unknown modules, and does not reach that virtual module. Compiled namespace allocation, then-chain, getters and evaluation order are identical.",
     "fallback": "Any runtime source/config/dependency/upstream/environment drift keeps original imports and visible warnings. This is a snapshot-specific build normalization, not a general import optimizer.",
     "slot": "Intentionally unchanged: the namespace rewrite retained 17 exports instead of 4 and added executable code."
