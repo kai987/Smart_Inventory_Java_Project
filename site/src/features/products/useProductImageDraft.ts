@@ -85,6 +85,7 @@ export function useProductImageDraft(initialImageUrl?: string) {
 
   const persistedPreviewUrl = !removed && isUploadedProductImageUrl(initialImageUrl) ? initialImageUrl : null
   return {
+    changed: file !== null || removed,
     previewUrl: localPreviewUrl ?? persistedPreviewUrl,
     errorKey,
     isUploading,

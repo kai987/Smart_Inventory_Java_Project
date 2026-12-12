@@ -57,7 +57,7 @@ public class ProductController {
     @PatchMapping("/{id}/stock")
     public ProductResponse updateStock(@PathVariable String id,
             @Valid @RequestBody UpdateStockRequest request) {
-        return mapper.toProduct(service.updateStock(id, request.stock()));
+        return mapper.toProduct(service.updateStock(id, request.stock(), request.expectedStock()));
     }
 
     @DeleteMapping("/{id}")

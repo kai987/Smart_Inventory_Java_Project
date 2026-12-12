@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { adminApi } from '../api/adminApi'
 import { orderApi } from '../api/orderApi'
-import { productApi } from '../api/productApi'
 import { queryKeys } from '../app/queryClient'
 import { useAuth } from '../auth/AuthProvider'
 import { ErrorState, SkeletonRows } from '../components/feedback/QueryFeedback'
@@ -21,21 +20,20 @@ export default function AdminDashboardPage() {
   const { formatNumber, formatYen } = useLocaleFormatters()
   const latestPaging = { page: 1, size: 5, sort: 'desc' as const }
   useLocalizedDocumentTitle('admin.dashboardTitle')
-  const [summary, products, orders] = useQueries({
+  const [summary, orders] = useQueries({
     queries: [
       { queryKey: queryKeys.adminSummary(user?.username ?? ''), queryFn: ({ signal }) => runProtectedRequest((scope) => adminApi.summary(AbortSignal.any([signal, scope]))), enabled: user?.role === 'ADMIN' && !isChangingSession },
-      { queryKey: queryKeys.products({ q: '', inStockOnly: false }), queryFn: ({ signal }) => productApi.list({ q: '', inStockOnly: false }, signal) },
       { queryKey: queryKeys.adminOrders(user?.username ?? '', '', latestPaging), queryFn: ({ signal }) => runProtectedRequest((scope) => orderApi.all('', AbortSignal.any([signal, scope]), latestPaging)), enabled: user?.role === 'ADMIN' && !isChangingSession },
     ],
   })
 
-  const retryAll = () => { void Promise.all([summary.refetch(), products.refetch(), orders.refetch()]) }
-  if (summary.isLoading || products.isLoading || orders.isLoading) return <><h1>{t('admin.dashboardTitle')}</h1><SkeletonRows rows={4} /></>
-  if (summary.isError || products.isError || orders.isError || summary.data === undefined || products.data === undefined || orders.data === undefined) {
+  const retryAll = () => { void Promise.all([summary.refetch(), orders.refetch()]) }
+  if (summary.isLoading || orders.isLoading) return <><h1>{t('admin.dashboardTitle')}</h1><SkeletonRows rows={4} /></>
+  if (summary.isError || orders.isError || summary.data === undefined || orders.data === undefined) {
     return <><h1>{t('admin.dashboardTitle')}</h1><ErrorState message={t('admin.dashboardLoadError')} onRetry={retryAll} /></>
   }
 
-  const lowStock = products.data.items.filter((product) => product.stock <= summary.data.lowStockThreshold)
+  const lowStock = summary.data.lowStockProducts ?? []
   const latestOrders = orders.data.items
   const metrics = [
     { id: 'products', label: t('admin.productCount'), value: formatNumber(summary.data.productCount), icon: Package },

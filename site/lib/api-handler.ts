@@ -314,12 +314,16 @@ async function updateProductStock(request: Request, id: string): Promise<Respons
   const input = await readJson(request);
   const errors = stockErrors(input);
   if (errors.length > 0) throw new ApiFault(400, 'VALIDATION_ERROR', 'Validation failed.', errors);
-  if (!await productById(id)) throw new ApiFault(404, 'PRODUCT_NOT_FOUND', 'Product was not found.');
-  const stock = (input as { stock: number }).stock;
+  const { stock, expectedStock } = input as { stock: number; expectedStock?: number };
   const database = await ensureDatabase();
-  await database.prepare('UPDATE products SET stock = ? WHERE id = ?').bind(stock, id).run();
-  const updated = await productById(id);
-  if (!updated) throw new ApiFault(404, 'PRODUCT_NOT_FOUND', 'Product was not found.');
+  // Compare and replace in one statement, never against a previous SELECT.
+  const updated = await database.prepare(
+    'UPDATE products SET stock = ? WHERE id = ? AND (? IS NULL OR stock = ?) RETURNING *',
+  ).bind(stock, id, expectedStock ?? null, expectedStock ?? null).first<ProductRow>();
+  if (!updated) {
+    if (!await productById(id)) throw new ApiFault(404, 'PRODUCT_NOT_FOUND', 'Product was not found.');
+    throw new ApiFault(409, 'STOCK_CONFLICT', 'Stock changed. Reopen the editor to review the current stock.');
+  }
   return sessionResponse(json(productResponse(updated)), csrf);
 }
 
@@ -462,14 +466,16 @@ async function allOrders(request: Request): Promise<Response> {
 async function adminSummary(request: Request): Promise<Response> {
   const { context } = await requireUser(request, 'ADMIN');
   const database = await ensureDatabase();
-  const products = await database.prepare(
-    'SELECT id, name, price_yen, stock, weight_kg FROM products ORDER BY id',
-  ).all<ProductRow>();
-  const orderCount = await database.prepare('SELECT COUNT(*) AS count FROM orders').first<{ count: number }>();
-  const customerCount = await database.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'CUSTOMER'")
-    .first<{ count: number }>();
+  const [products, orderCount, customerCount] = await Promise.all([
+    database.prepare('SELECT id, name, name_ja, name_zh, price_yen, stock FROM products ORDER BY id').all<ProductRow>(),
+    database.prepare('SELECT COUNT(*) AS count FROM orders').first<{ count: number }>(),
+    database.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'CUSTOMER'").first<{ count: number }>(),
+  ]);
   const totalStock = products.results.reduce((total, product) => total + product.stock, 0);
-  const lowStockCount = products.results.filter((product) => product.stock <= LOW_STOCK_THRESHOLD).length;
+  const lowStockProducts = products.results.filter((product) => product.stock <= LOW_STOCK_THRESHOLD)
+    .map(({ id, name, name_ja, name_zh, stock }) => ({
+      id, name, ...(name_ja ? { nameJa: name_ja } : {}), ...(name_zh ? { nameZh: name_zh } : {}), stock,
+    }));
   const inventoryValue = products.results.reduce(
     (total, product) => total + BigInt(product.price_yen) * BigInt(product.stock), 0n,
   );
@@ -478,7 +484,8 @@ async function adminSummary(request: Request): Promise<Response> {
     totalStock,
     orderCount: orderCount?.count ?? 0,
     customerCount: customerCount?.count ?? 0,
-    lowStockCount,
+    lowStockCount: lowStockProducts.length,
+    lowStockProducts,
     lowStockThreshold: LOW_STOCK_THRESHOLD,
     inventoryValueYen: inventoryValue.toString(),
   }), context);

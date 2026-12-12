@@ -48,18 +48,18 @@ public class OrderController {
     public OrderListResponse mine(Authentication authentication,
             @RequestParam MultiValueMap<String, String> query) {
         var pagination = OrderPagination.parse(query);
-        var matched = service.ordersForCustomer(authentication.getName());
-        var items = pagination.select(matched).stream()
-                .map(mapper::toOrder).toList();
-        return new OrderListResponse(items, matched.size());
+        return response(service.customerOrders(authentication.getName(),
+                pagination.offset(), pagination.limit(), pagination.descending()));
     }
 
     @GetMapping
     public OrderListResponse all(@RequestParam(required = false) String customer,
             @RequestParam MultiValueMap<String, String> query) {
         var pagination = OrderPagination.parse(query);
-        var matched = service.allOrders(customer);
-        var items = pagination.select(matched).stream().map(mapper::toOrder).toList();
-        return new OrderListResponse(items, matched.size());
+        return response(service.adminOrders(customer, pagination.offset(), pagination.limit(), pagination.descending()));
+    }
+
+    private OrderListResponse response(OrderManager.Window window) {
+        return new OrderListResponse(window.items().stream().map(mapper::toOrder).toList(), window.total());
     }
 }

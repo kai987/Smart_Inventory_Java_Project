@@ -24,6 +24,16 @@ class DomainRegressionTest {
     Path tempDirectory;
 
     @Test
+    void exactTenKilosAndOneMilligramOverUseDifferentBoxes() {
+        var vacuum = new OrderItem("P006", "Vacuum", 1, 3.2, 3);
+        var exact = new Order("O1", "alice", List.of(vacuum, new OrderItem("P012", "Scale", 1, 0.4, 1)));
+        assertEquals(10.0, exact.getTotalWeightKg());
+        assertEquals(1, exact.getEstimatedBoxes());
+        assertEquals(2, new Order("O2", "alice", List.of(vacuum,
+                new OrderItem("P012", "Scale", 1, 0.400001, 1))).getEstimatedBoxes());
+    }
+
+    @Test
     void combinedDuplicateQuantityOverStockRejectsEntireOrder() {
         InventoryManager inventory = inventoryWith(new Product("P001", "Laptop", 120000L, 6, 3.0));
         OrderManager manager = new OrderManager(inventory);

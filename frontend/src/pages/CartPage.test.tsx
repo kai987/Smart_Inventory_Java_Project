@@ -44,6 +44,16 @@ function storedQuantity() {
 }
 
 describe('CartPage', () => {
+  it.each([[0.4, 1], [0.400001, 2]])('shows the correct box count for 3 × 3.2 plus %s kg', async (weightKg, boxes) => {
+    const items = [{ productId: 'P006', quantity: 3 }, { productId: 'P012', quantity: 1 }]
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ version: 1, items }))
+    vi.spyOn(productApi, 'list').mockResolvedValue({ items: [
+      { ...laptop, id: 'P006', stock: 3, weightKg: 3.2 }, { ...laptop, id: 'P012', weightKg },
+    ], total: 2 })
+    renderWithProviders(<CartPage />, { route: '/cart' })
+    expect((await screen.findByText('Estimated boxes')).nextElementSibling).toHaveTextContent(String(boxes))
+  })
+
   it('does not restore removed items on remount after an uncertain checkout, without losing its retry key', async () => {
     seedCart(1)
     vi.spyOn(productApi, 'list').mockResolvedValue({ items: [laptop], total: 1 })

@@ -10,6 +10,14 @@ describe('Sites domain rules', () => {
     expect(normalized).toEqual({ items: [{ productId: 'P001', quantity: 3 }], errors: [] });
   });
 
+  it.each([[0.4, 1], [0.400001, 2]])('packs 3 × 3.2 kg plus %s kg into %s boxes', (weight, boxes) => {
+    const order = calculateOrder([
+      { id: 'P006', name: 'Vacuum', price_yen: '1', stock: 3, weight_kg: 3.2 },
+      { id: 'P012', name: 'Scale', price_yen: '1', stock: 1, weight_kg: weight },
+    ], [{ productId: 'P006', quantity: 3 }, { productId: 'P012', quantity: 1 }]);
+    expect(order.estimatedBoxes).toBe(boxes);
+  });
+
   it('calculates whole-yen totals, weight, and ten-kilogram boxes', () => {
     const order = calculateOrder([
       { id: 'P001', name: 'Laptop', price_yen: '120000', stock: 8, weight_kg: 3 },

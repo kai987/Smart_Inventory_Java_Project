@@ -82,11 +82,13 @@ export function CartPage() {
     (total, { cartItem, product }) => total + (product === undefined ? 0n : multiplyYen(product.priceYen, cartItem.quantity)),
     0n,
   )
-  const totalWeight = resolvedItems.reduce(
-    (total, { cartItem, product }) => total + (product === undefined ? 0 : product.weightKg * cartItem.quantity),
+  // Sum whole milligrams so an exact 10 kg boundary never adds a box.
+  const totalMilligrams = resolvedItems.reduce(
+    (total, { cartItem, product }) => total + (product === undefined ? 0 : Math.max(1, Math.round(product.weightKg * cartItem.quantity * 1_000_000))),
     0,
   )
-  const estimatedBoxes = totalWeight === 0 ? 0 : Math.ceil(totalWeight / 10)
+  const totalWeight = totalMilligrams / 1_000_000
+  const estimatedBoxes = Math.ceil(totalMilligrams / 10_000_000)
   const hasQuantityErrors = state.items.some((item) => invalidQuantityIds.has(item.productId))
   const canReplayOrder = user !== null && getPendingCheckoutKey(user.username, state.items) !== null
 

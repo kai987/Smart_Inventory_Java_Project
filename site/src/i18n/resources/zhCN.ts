@@ -330,6 +330,7 @@ export const zhCN = {
     IMAGE_SIZE: '图片不能超过 2 MiB。',
     IMAGE_EMPTY: '请选择内容不为空的图片文件。',
     EMPTY_ORDER: '提交订单前请至少添加一件商品。',
+    STOCK_CONFLICT: '库存已发生变化，请关闭并重新打开编辑窗口，确认最新库存。',
     INSUFFICIENT_STOCK: '库存不足，无法完成此订单。',
     IDEMPOTENCY_CONFLICT: '本次订单重试的商品已发生变化，请刷新购物车后重试。',
     RATE_LIMITED: '请求过于频繁，请稍后重试。',

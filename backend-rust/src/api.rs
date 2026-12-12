@@ -445,7 +445,12 @@ struct OrderPagination {
 }
 
 impl OrderPagination {
-    fn select<T>(self, mut items: Vec<T>) -> Result<ItemList<T>, DomainError> {
+    fn select(
+        self,
+        store: &Store,
+        customer: Option<&str>,
+        exact: bool,
+    ) -> Result<ItemList<crate::domain::Order>, DomainError> {
         let paged = self.page.is_some() || self.size.is_some() || self.sort.is_some();
         let number = |value: Option<&str>, default, maximum| {
             let Some(value) = value else {
@@ -467,17 +472,13 @@ impl OrderPagination {
             Some("desc") => true,
             _ => return Err(DomainError::new(Code::ValidationError)),
         };
-        let total = items.len();
-        if paged {
-            if descending {
-                items.reverse();
-            }
-            items = items
-                .into_iter()
-                .skip((page - 1) * size)
-                .take(size)
-                .collect();
-        }
+        let (items, total) = store.order_window(
+            customer,
+            exact,
+            (page - 1) * size,
+            if paged { size } else { usize::MAX },
+            descending,
+        );
         Ok(ItemList { items, total })
     }
 }
@@ -747,6 +748,8 @@ async fn update_names(
 #[serde(deny_unknown_fields)]
 struct StockRequest {
     stock: Option<i32>,
+    #[serde(rename = "expectedStock")]
+    expected_stock: Option<i32>,
 }
 
 async fn update_stock(
@@ -768,7 +771,7 @@ async fn update_stock(
         Err(response) => return response,
     };
     let result = with_store(&state, move |store| {
-        store.update_stock(&id, required(body.stock, "stock")?)
+        store.update_stock_if_current(&id, required(body.stock, "stock")?, body.expected_stock)
     })
     .await;
     result_response(result, uri.path(), StatusCode::OK)
@@ -881,7 +884,7 @@ async fn my_orders(
             Err(_) => return error_response(DomainError::new(Code::ValidationError), uri.path()),
         };
     let result = with_store(&state, move |store| {
-        pagination.select(store.orders_for_customer(&user.username))
+        pagination.select(store, Some(&user.username), true)
     })
     .await;
     result_response(result, uri.path(), StatusCode::OK)
@@ -914,7 +917,7 @@ async fn all_orders(
             size: query.size,
             sort: query.sort,
         }
-        .select(store.all_orders(query.customer.as_deref()))
+        .select(store, query.customer.as_deref(), false)
     })
     .await;
     result_response(result, uri.path(), StatusCode::OK)

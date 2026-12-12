@@ -30,6 +30,7 @@ export const orders = sqliteTable('orders', {
   estimatedBoxes: integer('estimated_boxes').notNull(),
   createdAt: text('created_at').notNull(),
 }, (table) => [
+  index('idx_orders_created_id').on(table.createdAt, table.orderId),
   index('idx_orders_customer_created').on(table.customerName, table.createdAt),
   check('orders_weight_check', sql`${table.totalWeightKg} >= 0`),
   check('orders_boxes_check', sql`${table.estimatedBoxes} >= 1`),

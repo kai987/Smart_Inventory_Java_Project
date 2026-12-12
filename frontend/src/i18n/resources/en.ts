@@ -328,6 +328,7 @@ export const en = {
     IMAGE_SIZE: 'Image must be at most 2 MiB.',
     IMAGE_EMPTY: 'Choose a non-empty image file.',
     EMPTY_ORDER: 'Add at least one product before placing an order.',
+    STOCK_CONFLICT: 'Stock changed. Close and reopen the editor to review the latest quantity.',
     INSUFFICIENT_STOCK: 'There is not enough stock to complete this order.',
     IDEMPOTENCY_CONFLICT: 'This order attempt contains different items. Refresh the cart before trying again.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',

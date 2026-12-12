@@ -192,6 +192,10 @@ public class SmartInventoryService {
     public ProductImageStore.Image productImage(String filename) { return images.read(filename); }
 
     public Product updateStock(String id, int stock) {
+        return updateStock(id, stock, null);
+    }
+
+    public Product updateStock(String id, int stock, Integer expectedStock) {
         stateLock.writeLock().lock();
         try {
             Product current = inventory.findProductById(id);
@@ -202,6 +206,9 @@ public class SmartInventoryService {
                 throw new DomainException(ErrorCode.VALIDATION_ERROR);
             }
             int previousStock = current.getStock();
+            if (expectedStock != null && expectedStock != previousStock) {
+                throw new DomainException(ErrorCode.STOCK_CONFLICT);
+            }
             inventory.updateStock(id, stock);
             try {
                 files.saveProducts(inventory.getProducts());
@@ -270,24 +277,28 @@ public class SmartInventoryService {
     }
 
     public List<Order> ordersForCustomer(String username) {
-        stateLock.readLock().lock();
-        try {
-            return orders.getOrders().stream()
-                    .filter(order -> order.getCustomerName().equalsIgnoreCase(username)).toList();
-        } finally {
-            stateLock.readLock().unlock();
-        }
+        return customerOrders(username, 0, Integer.MAX_VALUE, false).items();
     }
 
-    public List<Order> allOrders(String customerFilter) {
+    public OrderManager.Window customerOrders(String username, int offset, int limit, boolean descending) {
+        return orderWindow(order -> order.getCustomerName().equalsIgnoreCase(username), offset, limit, descending);
+    }
+
+    public List<Order> allOrders(String filter) {
+        return adminOrders(filter, 0, Integer.MAX_VALUE, false).items();
+    }
+
+    public OrderManager.Window adminOrders(String filter, int offset, int limit, boolean descending) {
+        String keyword = normalize(filter).trim();
+        return orderWindow(keyword.isEmpty() ? null : order -> normalize(order.getCustomerName()).contains(keyword),
+                offset, limit, descending);
+    }
+
+    private OrderManager.Window orderWindow(java.util.function.Predicate<Order> matches,
+            int offset, int limit, boolean descending) {
         stateLock.readLock().lock();
         try {
-            if (customerFilter == null || customerFilter.isBlank()) {
-                return orders.getOrders();
-            }
-            return orders.getOrders().stream()
-                    .filter(order -> order.getCustomerName().equalsIgnoreCase(customerFilter.trim()))
-                    .toList();
+            return orders.window(matches, offset, limit, descending);
         } finally {
             stateLock.readLock().unlock();
         }
@@ -296,7 +307,7 @@ public class SmartInventoryService {
     public StateSnapshot snapshot() {
         stateLock.readLock().lock();
         try {
-            return new StateSnapshot(inventory.getProducts(), orders.getOrders(),
+            return new StateSnapshot(inventory.getProducts(), orders.orderCount(),
                     List.copyOf(users.values()));
         } finally {
             stateLock.readLock().unlock();
@@ -318,10 +329,9 @@ public class SmartInventoryService {
         return value == null ? "" : value.toLowerCase(Locale.ROOT);
     }
 
-    public record StateSnapshot(List<Product> products, List<Order> orders, List<User> users) {
+    public record StateSnapshot(List<Product> products, int orderCount, List<User> users) {
         public StateSnapshot {
             products = List.copyOf(products);
-            orders = List.copyOf(orders);
             users = List.copyOf(users);
         }
     }

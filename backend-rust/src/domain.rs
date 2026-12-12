@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
 use crate::error::{Code, DomainError, FieldError};
 
 pub const BOX_LIMIT_KG: f64 = 10.0;
+const BOX_MILLIGRAMS: u64 = (BOX_LIMIT_KG * 1_000_000.0) as u64;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -251,6 +252,7 @@ impl OrderItem {
                 "Order item total weight is too large.",
             ));
         }
+        let total_weight_kg = (total_weight_kg * 1_000_000.0).round().max(1.0) / 1_000_000.0;
         Ok(Self {
             product_id: product.id.clone(),
             product_name: product.name.clone(),
@@ -318,7 +320,7 @@ impl Order {
             return Err(DomainError::new(Code::ValidationError));
         }
         let mut total_price_yen = 0_i64;
-        let mut total_weight_kg = 0_f64;
+        let mut milligrams = 0_u64;
         for item in &items {
             total_price_yen = total_price_yen
                 .checked_add(item.subtotal_yen)
@@ -328,21 +330,17 @@ impl Order {
                         "Order total price is too large.",
                     )
                 })?;
-            total_weight_kg += item.total_weight_kg;
-            if !positive_finite(total_weight_kg) {
+            milligrams =
+                milligrams.saturating_add((item.total_weight_kg * 1_000_000.0).round() as u64);
+            if milligrams > i32::MAX as u64 * BOX_MILLIGRAMS {
                 return Err(DomainError::with_message(
                     Code::ValidationError,
                     "Order total weight is too large.",
                 ));
             }
         }
-        let boxes = (total_weight_kg / BOX_LIMIT_KG).ceil();
-        if boxes > f64::from(i32::MAX) {
-            return Err(DomainError::with_message(
-                Code::ValidationError,
-                "Order requires too many boxes.",
-            ));
-        }
+        let total_weight_kg = milligrams as f64 / 1_000_000.0;
+        let boxes = milligrams.div_ceil(BOX_MILLIGRAMS);
         Ok(Self {
             order_id,
             customer_name,
@@ -446,7 +444,20 @@ impl Order {
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct LowStockProduct {
+    pub id: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name_ja: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name_zh: Option<String>,
+    pub stock: i32,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct Summary {
+    pub low_stock_products: Vec<LowStockProduct>,
     pub product_count: usize,
     pub total_stock: i64,
     pub order_count: usize,
@@ -728,6 +739,22 @@ mod tests {
             "O6,alice,P001:ItemA:1:1:1|",
         ] {
             assert!(Order::from_csv(line, &[]).is_none(), "{line}");
+        }
+    }
+
+    #[test]
+    fn box_boundary_uses_whole_milligrams() {
+        for (weight, boxes) in [(0.4, 1), (0.400001, 2)] {
+            let order = Order::new(
+                "O1".into(),
+                "alice".into(),
+                vec![
+                    OrderItem::new(&product(1, 3.2), 3).unwrap(),
+                    OrderItem::new(&product(1, weight), 1).unwrap(),
+                ],
+            )
+            .unwrap();
+            assert_eq!(order.estimated_boxes, boxes);
         }
     }
 

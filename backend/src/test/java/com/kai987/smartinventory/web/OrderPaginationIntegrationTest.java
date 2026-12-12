@@ -61,7 +61,8 @@ class OrderPaginationIntegrationTest {
         assertPage(admin("/api/orders"), 52, ids(0, 52));
         assertPage(admin("/api/orders?sort=asc"), 52, ids(0, 20));
         assertPage(admin("/api/orders?sort=desc"), 52, ids(32, 52).reversed());
-        assertPage(admin("/api/orders?size=100").param("customer", " CUSTOMER "), 45, ids(0, 45));
+        assertPage(admin("/api/orders?size=100").param("customer", " CUSTOMER "), 52, ids(0, 52));
+        assertPage(admin("/api/orders?customer=ThEr_&size=2"), 7, ids(45, 47));
         assertPage(admin("/api/orders?customer=other_customer"), 7, ids(45, 52));
         assertPage(admin("/api/orders?customer=other_customer&page=2&size=3&sort=desc"),
                 7, ids(46, 49).reversed());

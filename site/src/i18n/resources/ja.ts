@@ -330,6 +330,7 @@ export const ja = {
     IMAGE_SIZE: '画像は 2 MiB 以下にしてください。',
     IMAGE_EMPTY: '空ではない画像ファイルを選択してください。',
     EMPTY_ORDER: '注文する前に商品を1点以上追加してください。',
+    STOCK_CONFLICT: '在庫が変更されました。画面を閉じてもう一度開き、最新の在庫数を確認してください。',
     INSUFFICIENT_STOCK: 'この注文を完了するための在庫が足りません。',
     IDEMPOTENCY_CONFLICT: 'この注文の再試行では商品が変更されています。カートを更新してから再試行してください。',
     RATE_LIMITED: 'リクエストが多すぎます。少し待ってから再試行してください。',

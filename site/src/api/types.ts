@@ -72,6 +72,7 @@ export type DashboardSummary = {
   customerCount: number
   lowStockCount: number
   lowStockThreshold: number
+  lowStockProducts?: Pick<Product, 'id' | 'name' | 'nameJa' | 'nameZh' | 'stock'>[]
   inventoryValueYen: YenAmount
 }
 

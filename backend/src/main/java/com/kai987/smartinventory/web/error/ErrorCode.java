@@ -15,6 +15,7 @@ public enum ErrorCode {
     PRODUCT_EXISTS(HttpStatus.CONFLICT, "A product with that ID already exists."),
     PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested product was not found."),
     EMPTY_ORDER(HttpStatus.BAD_REQUEST, "An order must contain at least one item."),
+    STOCK_CONFLICT(HttpStatus.CONFLICT, "Stock changed. Reopen the editor to review the current stock."),
     INSUFFICIENT_STOCK(HttpStatus.CONFLICT, "One or more products do not have enough stock."),
     IDEMPOTENCY_CONFLICT(HttpStatus.CONFLICT, "This checkout key was already used for a different order."),
     PERSISTENCE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "The data could not be saved safely."),

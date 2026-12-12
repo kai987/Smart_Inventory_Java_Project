@@ -24,7 +24,7 @@ const languageCases = [
 function mockDashboard() {
   const summary = vi.spyOn(adminApi, 'summary').mockResolvedValue({
     productCount: 5, totalStock: 30, orderCount: 0, customerCount: 0,
-    lowStockCount: 4, lowStockThreshold: 5, inventoryValueYen: '0',
+    lowStockProducts: [laptop, lamp, custom, reusedId], lowStockCount: 4, lowStockThreshold: 5, inventoryValueYen: '0',
   })
   const products = vi.spyOn(productApi, 'list').mockResolvedValue({
     items: [laptop, lamp, custom, reusedId, mouse], total: 5,
@@ -80,9 +80,8 @@ describe('AdminDashboardPage product names', () => {
       expect(panel.getByText(labels.stockLeft)).toBeInTheDocument()
     }
     expect(summary).toHaveBeenCalledTimes(1)
-    expect(products).toHaveBeenCalledTimes(1)
+    expect(products).not.toHaveBeenCalled()
     expect(orders).toHaveBeenCalledTimes(1)
-    expect(products).toHaveBeenCalledWith({ q: '', inStockOnly: false }, expect.any(AbortSignal))
     expect(laptop).toMatchObject({ id: 'P001', name: 'Laptop', stock: 2 })
     expect(lamp).toMatchObject({ id: 'P005', name: 'Desk Lamp', stock: 4 })
   })

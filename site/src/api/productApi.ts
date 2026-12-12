@@ -23,8 +23,8 @@ export const productApi = {
       headers: { 'Content-Type': file.type },
       ...(signal === undefined ? {} : { signal }),
     })).data,
-  updateStock: async (id: string, stock: number, signal?: AbortSignal): Promise<Product> =>
-    (await httpClient.patch<Product>(`/products/${encodeURIComponent(id)}/stock`, { stock }, signal === undefined ? {} : { signal })).data,
+  updateStock: async (id: string, stock: number, signal?: AbortSignal, expectedStock?: number): Promise<Product> =>
+    (await httpClient.patch<Product>(`/products/${encodeURIComponent(id)}/stock`, { stock, expectedStock }, signal === undefined ? {} : { signal })).data,
   remove: async (id: string, signal?: AbortSignal): Promise<void> => {
     await httpClient.delete(`/products/${encodeURIComponent(id)}`, signal === undefined ? {} : { signal })
   },

@@ -125,6 +125,19 @@ try {
     assert.equal(conflict.data.code, 'IDEMPOTENCY_CONFLICT');
     assert.equal((await customer.request('/api/products/P900')).data.stock, 3);
   });
+  await check('stale stock edits cannot reverse checkout and the dashboard includes low-stock rows', async () => {
+    const replace = (stock, expectedStock) => admin.request('/api/products/P900/stock',
+      { method: 'PATCH', body: { stock, expectedStock } });
+    const stale = await replace(10, 5);
+    assert.equal(stale.response.status, 409);
+    assert.equal(stale.data.code, 'STOCK_CONFLICT');
+    assert.equal((await replace(4, -1)).response.status, 400);
+    assert.equal((await replace(4, 3)).data.stock, 4);
+    const { data } = await admin.request('/api/admin/summary');
+    assert.equal(data.lowStockCount, data.lowStockProducts.length);
+    assert.equal(data.lowStockProducts.find((p) => p.id === 'P900').stock, 4);
+    assert.equal((await replace(3, 4)).data.stock, 3);
+  });
   await check('order snapshots retain multilingual names/image after product edits and deletion', async () => {
     assert.equal(savedOrder.items[0].productNameJa, names.nameJa);
     assert.equal(savedOrder.items[0].productNameZh, names.nameZh);

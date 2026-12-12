@@ -15,6 +15,7 @@ pub enum Code {
     ProductExists,
     ProductNotFound,
     EmptyOrder,
+    StockConflict,
     InsufficientStock,
     IdempotencyConflict,
     RateLimited,
@@ -33,6 +34,7 @@ impl Code {
             Self::ProductNotFound | Self::NotFound => 404,
             Self::UsernameExists
             | Self::ProductExists
+            | Self::StockConflict
             | Self::InsufficientStock
             | Self::IdempotencyConflict => 409,
             Self::RateLimited => 429,
@@ -54,6 +56,7 @@ impl Code {
             Self::ProductExists => "PRODUCT_EXISTS",
             Self::ProductNotFound => "PRODUCT_NOT_FOUND",
             Self::EmptyOrder => "EMPTY_ORDER",
+            Self::StockConflict => "STOCK_CONFLICT",
             Self::InsufficientStock => "INSUFFICIENT_STOCK",
             Self::IdempotencyConflict => "IDEMPOTENCY_CONFLICT",
             Self::RateLimited => "RATE_LIMITED",
@@ -77,6 +80,7 @@ impl Code {
             Self::ProductExists => "A product with that ID already exists.",
             Self::ProductNotFound => "The requested product was not found.",
             Self::EmptyOrder => "An order must contain at least one item.",
+            Self::StockConflict => "Stock changed. Reopen the editor to review the current stock.",
             Self::InsufficientStock => "One or more products do not have enough stock.",
             Self::IdempotencyConflict => {
                 "That submission key was already used for a different order."

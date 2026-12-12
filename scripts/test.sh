@@ -18,3 +18,4 @@ npm --prefix frontend run test -- --run
 npm --prefix frontend run build
 node scripts/check-shared-ui-parity.mjs
 node scripts/check-untranslated-ui.mjs
+node --test scripts/report-unused-images.test.mjs

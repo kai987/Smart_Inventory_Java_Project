@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeFingerprint": "c421704978df259bd03af05a530fe70dccec830c20115c0ed06408e9d6a162c8",
+  "runtimeFingerprint": "ca4dcf1fcce9a56ce3abac67c56f5169caadc3676bda3a79d30571d1efbc21b0",
   "inputs": [
     ".openai/hosting.json", "package.json", "package-lock.json", "vite.config.ts", "next.config.ts", "tsconfig.json",
     "tooling/framework-source-maps.mjs", "tooling/root-layout-import.mjs", "tooling/framework-imports.mjs",
@@ -69,7 +69,7 @@
     }
   ],
   "proof": {
-    "basis": "Paired builds of the same final paginated-orders/session-maintenance application snapshot: all 91 JS/CSS executable bodies equivalent (59 byte-identical) after only six known generated identities and emitted filenames. Renamed chunks match exact source-map source order and contents; no alpha-renaming. This isolates adapter behavior, not application changes versus the previous release.",
+    "basis": "Paired builds of the same final inventory-concurrency and packing application snapshot: all 91 JS/CSS executable bodies equivalent (58 byte-identical) after only six known generated identities and emitted filenames. Renamed chunks match exact source-map source order and contents; no alpha-renaming. This isolates adapter behavior, not application changes versus the previous release.",
     "defaultError": "The two SSR virtual-reference importers are framework-owned. The five-module default error closure is fully completed before the virtual module, has no TLA/unknown modules, and does not reach that virtual module. Compiled namespace allocation, then-chain, getters and evaluation order are identical.",
     "fallback": "Any runtime source/config/dependency/upstream/environment drift keeps original imports and visible warnings. This is a snapshot-specific build normalization, not a general import optimizer.",
     "slot": "Intentionally unchanged: the namespace rewrite retained 17 exports instead of 4 and added executable code."

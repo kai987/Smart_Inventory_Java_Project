@@ -203,7 +203,7 @@ function ProductDetailsDialog({ product, onClose, onUpdated }: { product: Produc
       const imageUrl = await image.resolveImageUrl(signal)
       signal.throwIfAborted()
       if (!isCurrentSession(sessionUser, sessionVersion)) throw new CanceledError('The administrator session changed')
-      return productApi.updateDetails(product.id, { ...request, imageUrl }, signal)
+      return productApi.updateDetails(product.id, image.changed ? { ...request, imageUrl } : request, signal)
     }),
   })
   useEffect(() => { clearErrors() }, [clearErrors, resolvedLanguage])
@@ -266,24 +266,32 @@ function StockDialog({ product, onClose, onUpdated }: { product: Product | null;
   }, [resolvedLanguage, t])
   const form = useForm<StockValues>({ resolver: zodResolver(schema), values: { stock: String(product?.stock ?? 0) } })
   const { clearErrors } = form
-  const mutation = useMutation({ mutationFn: ({ id, stock }: { id: string; stock: number }) => runProtectedRequest(() => productApi.updateStock(id, stock, getSessionSignal())) })
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({ id, stock, expectedStock }: { id: string; stock: number; expectedStock: number }) =>
+      runProtectedRequest(() => productApi.updateStock(id, stock, getSessionSignal(), expectedStock)),
+  })
 
   useEffect(() => {
     clearErrors()
   }, [clearErrors, resolvedLanguage])
 
   const submit = form.handleSubmit(async ({ stock }) => {
-    if (product === null || user?.role !== 'ADMIN') return
+    if (product === null || user?.role !== 'ADMIN' || submitError?.code === 'STOCK_CONFLICT') return
     const sessionVersion = getSessionVersion()
     setSubmitError(null)
     try {
-      await mutation.mutateAsync({ id: product.id, stock: Number(stock) })
+      await mutation.mutateAsync({ id: product.id, stock: Number(stock), expectedStock: product.stock })
       if (!isCurrentSession(user, sessionVersion)) return
       onUpdated()
       onClose()
     } catch (error: unknown) {
       if (!isCurrentSession(user, sessionVersion)) return
       const apiError = toApiError(error)
+      if (apiError.code === 'STOCK_CONFLICT') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.productsRoot })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.adminSummaryRoot })
+      }
       for (const fieldError of apiError.fieldErrors) {
         if (fieldError.field.replace(/^request\./, '') === 'stock') {
           form.setError('stock', { type: 'server', message: translateApiFieldError(fieldError, t) })
@@ -307,7 +315,7 @@ function StockDialog({ product, onClose, onUpdated }: { product: Product | null;
         </div>
         <div className={pageStyles.dialogActions}>
           <Button type="button" variant="secondary" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? t('admin.saving') : t('admin.saveStock')}</Button>
+          <Button type="submit" disabled={mutation.isPending || submitError?.code === 'STOCK_CONFLICT'}>{mutation.isPending ? t('admin.saving') : t('admin.saveStock')}</Button>
         </div>
       </form>
     </Dialog>
@@ -424,7 +432,7 @@ export default function AdminProductsPage() {
       ) : null}
 
       <AddProductDialog open={addOpen} onClose={() => setAddOpen(false)} onCreated={() => void refreshProducts(t('admin.productAdded'))} />
-      <StockDialog product={stockProduct} onClose={() => setStockProduct(null)} onUpdated={() => void refreshProducts(t('admin.stockUpdated'))} />
+      <StockDialog key={stockProduct?.id ?? 'closed'} product={stockProduct} onClose={() => setStockProduct(null)} onUpdated={() => void refreshProducts(t('admin.stockUpdated'))} />
       {namesProduct === null ? null : <ProductDetailsDialog key={namesProduct.id} product={namesProduct} onClose={() => setNamesProduct(null)} onUpdated={() => void refreshProducts(t('admin.productDetailsUpdated'))} />}
       <Dialog
         open={deleteProduct !== null}

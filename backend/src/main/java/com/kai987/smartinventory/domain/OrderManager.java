@@ -25,8 +25,30 @@ public final class OrderManager {
         this.inventoryManager = inventoryManager;
     }
 
+    public int orderCount() { return orders.size(); }
+
     public List<Order> getOrders() {
         return List.copyOf(orders);
+    }
+
+    public record Window(List<Order> items, int total) { }
+
+    /** Copy only the requested window; the service holds the read lock. */
+    public Window window(java.util.function.Predicate<Order> matches, int offset, int limit, boolean descending) {
+        List<Order> source = descending ? orders.reversed() : orders;
+        if (matches == null) {
+            int start = Math.min(offset, source.size());
+            int end = start + Math.min(limit, source.size() - start);
+            return new Window(List.copyOf(source.subList(start, end)), source.size());
+        }
+        List<Order> selected = new ArrayList<>();
+        int total = 0;
+        for (Order order : source) {
+            if (!matches.test(order)) continue;
+            if (total >= offset && selected.size() < limit) selected.add(order);
+            total++;
+        }
+        return new Window(List.copyOf(selected), total);
     }
 
     public void setOrders(List<Order> orders) {

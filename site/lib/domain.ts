@@ -152,7 +152,11 @@ export function stockErrors(value: unknown): FieldError[] {
   if (typeof value !== 'object' || value === null) {
     return [{ field: 'request', message: 'A JSON request body is required.' }];
   }
-  const stock = (value as Record<string, unknown>).stock;
+  const { stock, expectedStock } = value as Record<string, unknown>;
+  if (expectedStock != null && (typeof expectedStock !== 'number' || !Number.isInteger(expectedStock)
+      || expectedStock < 0 || expectedStock > MAX_STOCK)) {
+    return [{ field: 'expectedStock', message: 'Expected stock must be a non-negative whole number.' }];
+  }
   return typeof stock === 'number' && Number.isInteger(stock) && stock >= 0 && stock <= MAX_STOCK
     ? []
     : [{ field: 'stock', message: 'Stock must be a non-negative whole number.' }];
@@ -193,22 +197,19 @@ export function normalizeRequestedItems(value: unknown): { items: RequestedItem[
   return { items: [...merged].map(([productId, quantity]) => ({ productId, quantity })), errors };
 }
 
-function roundedWeight(value: number): number {
-  return Number(value.toFixed(6));
-}
-
 export function calculateOrder(products: ProductRecord[], requestedItems: RequestedItem[]): CalculatedOrder {
   const productsById = new Map(products.map((product) => [product.id, product]));
   let totalPrice = 0n;
-  let totalWeight = 0;
+  let totalMilligrams = 0;
   const items = requestedItems.map((requested) => {
     const product = productsById.get(requested.productId);
     if (!product) throw new Error(`PRODUCT_NOT_FOUND:${requested.productId}`);
     if (product.stock < requested.quantity) throw new Error(`INSUFFICIENT_STOCK:${requested.productId}`);
     const subtotal = BigInt(product.price_yen) * BigInt(requested.quantity);
-    const itemWeight = roundedWeight(product.weight_kg * requested.quantity);
+    const milligrams = Math.max(1, Math.round(product.weight_kg * requested.quantity * 1_000_000));
+    const itemWeight = milligrams / 1_000_000;
     totalPrice += subtotal;
-    totalWeight = roundedWeight(totalWeight + itemWeight);
+    totalMilligrams += milligrams;
     return {
       productId: product.id,
       productName: product.name,
@@ -225,7 +226,7 @@ export function calculateOrder(products: ProductRecord[], requestedItems: Reques
   return {
     items,
     totalPriceYen: totalPrice.toString(),
-    totalWeightKg: totalWeight,
-    estimatedBoxes: Math.max(1, Math.ceil(totalWeight / 10)),
+    totalWeightKg: totalMilligrams / 1_000_000,
+    estimatedBoxes: Math.max(1, Math.ceil(totalMilligrams / 10_000_000)),
   };
 }

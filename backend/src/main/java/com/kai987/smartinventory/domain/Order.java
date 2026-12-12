@@ -4,6 +4,7 @@ import java.util.List;
 
 public final class Order {
     public static final double BOX_LIMIT_KG = 10.0;
+    private static final long BOX_MILLIGRAMS = (long) (BOX_LIMIT_KG * 1_000_000);
 
     private final String orderId;
     private final String customerName;
@@ -27,25 +28,21 @@ public final class Order {
         this.items = List.copyOf(items);
 
         long price = 0L;
-        double weight = 0.0;
+        long milligrams = 0L;
         try {
             for (OrderItem item : items) {
                 price = Math.addExact(price, item.getSubtotalYen());
-                weight += item.getTotalWeightKg();
-                if (!Product.isPositiveFinite(weight)) {
+                milligrams = Math.addExact(milligrams, Math.round(item.getTotalWeightKg() * 1_000_000));
+                if (milligrams > Integer.MAX_VALUE * BOX_MILLIGRAMS) {
                     throw new IllegalArgumentException("Order total weight is too large.");
                 }
             }
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("Order total price is too large.", exception);
         }
-        double boxes = Math.ceil(weight / BOX_LIMIT_KG);
-        if (boxes > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException("Order requires too many boxes.");
-        }
         this.totalPriceYen = price;
-        this.totalWeightKg = weight;
-        this.estimatedBoxes = (int) boxes;
+        this.totalWeightKg = milligrams / 1_000_000.0;
+        this.estimatedBoxes = (int) Math.ceilDiv(milligrams, BOX_MILLIGRAMS);
     }
 
     public String getOrderId() { return orderId; }

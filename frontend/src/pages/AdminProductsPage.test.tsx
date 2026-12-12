@@ -114,6 +114,25 @@ describe('AdminProductsPage', () => {
     expect(await screen.findByRole('cell', { name: 'Workshop Fixture' })).toBeInTheDocument()
   })
 
+  it('rejects a stale stock edit and refreshes the quantity for the next edit', async () => {
+    const list = mockCatalog([lamp])
+    const update = vi.spyOn(productApi, 'updateStock').mockRejectedValue(new ApiError({
+      code: 'STOCK_CONFLICT', status: 409, timestamp: '', message: 'Conflict', fieldErrors: [], path: '',
+    }))
+    const user = userEvent.setup()
+    renderWithProviders(<AdminProductsPage />, { user: { username: 'admin', role: 'ADMIN' } })
+    const open = () => screen.findByRole('button', { name: 'Update stock for Desk Lamp' })
+    await user.click(await open())
+    list.mockResolvedValue({ items: [{ ...lamp, stock: 21 }], total: 1 })
+    await user.click(screen.getByRole('button', { name: 'Save stock' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Stock changed')
+    expect(screen.getByRole('button', { name: 'Save stock' })).toBeDisabled()
+    expect(update).toHaveBeenCalledWith('P005', 24, expect.any(AbortSignal), 24)
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(await open())
+    expect(within(screen.getByRole('dialog')).getByLabelText('Stock')).toHaveValue('21')
+  })
+
   it('updates an open stock dialog on language changes without overwriting the stock draft or its real mutation ID', async () => {
     mockCatalog([lamp])
     const updateStock = vi.spyOn(productApi, 'updateStock').mockResolvedValue({ ...lamp, stock: 19 })
@@ -133,7 +152,7 @@ describe('AdminProductsPage', () => {
     expect(chineseDialog).toHaveAccessibleDescription('台灯，P005')
     expect(within(chineseDialog).getByLabelText('库存')).toHaveValue('19')
     await user.click(within(chineseDialog).getByRole('button', { name: '保存库存' }))
-    await waitFor(() => expect(updateStock).toHaveBeenCalledWith('P005', 19, expect.any(AbortSignal)))
+    await waitFor(() => expect(updateStock).toHaveBeenCalledWith('P005', 19, expect.any(AbortSignal), 24))
     expect(lamp).toMatchObject({ id: 'P005', name: 'Desk Lamp', stock: 24 })
   })
 
@@ -198,7 +217,7 @@ describe('AdminProductsPage', () => {
   })
 
   it('edits saved multilingual names without touching stock, price, or old order snapshots', async () => {
-    const translated = { ...customProduct, name: 'Ceramic Mug', nameJa: '陶器マグ', nameZh: '陶瓷马克杯' }
+    const translated = { ...customProduct, imageUrl: '/api/product-images/12345678-1234-1234-1234-123456789abc.png', name: 'Ceramic Mug', nameJa: '陶器マグ', nameZh: '陶瓷马克杯' }
     mockCatalog([translated])
     const update = vi.spyOn(productApi, 'updateDetails').mockResolvedValue({ ...translated, nameZh: '手工陶瓷杯' })
     renderWithProviders(<><LanguageSelect /><AdminProductsPage /></>, { user: { username: 'admin', role: 'ADMIN' } })
@@ -214,7 +233,7 @@ describe('AdminProductsPage', () => {
     expect(screen.getByRole('cell', { name: '陶瓷马克杯' })).toBeInTheDocument()
     await user.click(within(chineseDialog).getByRole('button', { name: '保存商品信息' }))
     await waitFor(() => expect(update).toHaveBeenCalledWith('P900', {
-      name: 'Ceramic Mug', nameJa: '陶器マグ', nameZh: '手工陶瓷杯', category: 'other', imageUrl: null,
+      name: 'Ceramic Mug', nameJa: '陶器マグ', nameZh: '手工陶瓷杯', category: 'other',
     }, expect.any(AbortSignal)))
     expect(translated).toMatchObject({ stock: 3, priceYen: '2600', nameZh: '陶瓷马克杯' })
   })
@@ -236,7 +255,7 @@ describe('AdminProductsPage', () => {
     await user.clear(japanese)
     await user.click(within(dialog).getByRole('button', { name: 'Save details' }))
     await waitFor(() => expect(update).toHaveBeenCalledWith('P900', {
-      name: customProduct.name, nameJa: '', nameZh: '陶瓷马克杯', category: 'other', imageUrl: null,
+      name: customProduct.name, nameJa: '', nameZh: '陶瓷马克杯', category: 'other',
     }, expect.any(AbortSignal)))
   })
 

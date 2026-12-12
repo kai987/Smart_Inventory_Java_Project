@@ -448,8 +448,8 @@ async fn admin_order_filters_precede_paging_and_descending_reverses_legacy_order
     assert_order_page(
         &mut admin,
         "/api/orders?customer=%20CUSTOMER%20&size=100",
-        45,
-        order_ids(0, 45),
+        52,
+        order_ids(0, 52),
     )
     .await;
     assert_order_page(
@@ -464,6 +464,13 @@ async fn admin_order_filters_precede_paging_and_descending_reverses_legacy_order
         "/api/orders?customer=other_customer&page=2&size=3&sort=desc",
         7,
         order_ids(46, 49).into_iter().rev().collect(),
+    )
+    .await;
+    assert_order_page(
+        &mut admin,
+        "/api/orders?customer=ThEr_&size=2",
+        7,
+        order_ids(45, 47),
     )
     .await;
     assert_order_page(&mut admin, "/api/orders?customer=nobody&page=1", 0, vec![]).await;
@@ -645,6 +652,31 @@ async fn multilingual_custom_product_names_require_admin_and_survive_order_snaps
         path,
     );
     admin.csrf = previous_csrf;
+    let stock_url = "/api/products/P900/stock";
+    let stale = admin
+        .send(
+            Method::PATCH,
+            stock_url,
+            Some(json!({"stock":25,"expectedStock":4})),
+        )
+        .await;
+    assert_error(&stale, StatusCode::CONFLICT, "STOCK_CONFLICT", stock_url);
+    let saved = admin
+        .send(
+            Method::PATCH,
+            stock_url,
+            Some(json!({"stock":5,"expectedStock":3})),
+        )
+        .await;
+    assert_eq!(saved.body["stock"], 5);
+    let summary = admin.send(Method::GET, "/api/admin/summary", None).await;
+    assert!(
+        summary.body["lowStockProducts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["id"] == "P900" && p["stock"] == 5)
+    );
     assert_eq!(
         admin
             .send(Method::DELETE, "/api/products/P900", None)

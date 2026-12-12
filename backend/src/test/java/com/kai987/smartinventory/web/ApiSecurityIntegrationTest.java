@@ -232,6 +232,17 @@ class ApiSecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stock").value(20));
 
+        mockMvc.perform(patch("/api/products/P900/stock").session(session)
+                        .header(csrf.header(), csrf.token()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"stock\":25,\"expectedStock\":12}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STOCK_CONFLICT"));
+        mockMvc.perform(patch("/api/products/P900/stock").session(session)
+                        .header(csrf.header(), csrf.token()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"stock\":3,\"expectedStock\":20}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.stock").value(3));
+        mockMvc.perform(get("/api/admin/summary").session(session))
+                .andExpect(jsonPath("$.lowStockProducts[?(@.id == 'P900')].stock").value(org.hamcrest.Matchers.hasItem(3)));
+
         mockMvc.perform(delete("/api/products/P900").session(session)
                         .header(csrf.header(), csrf.token()))
                 .andExpect(status().isNoContent());

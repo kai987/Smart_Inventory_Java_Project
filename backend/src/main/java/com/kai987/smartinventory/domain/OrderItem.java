@@ -53,7 +53,7 @@ public final class OrderItem {
         this.unitPriceYen = unitPriceYen;
         this.unitWeightKg = unitWeightKg;
         this.quantity = quantity;
-        this.totalWeightKg = weight;
+        this.totalWeightKg = Math.max(1, Math.round(weight * 1_000_000)) / 1_000_000.0;
     }
 
     public String getProductId() { return productId; }

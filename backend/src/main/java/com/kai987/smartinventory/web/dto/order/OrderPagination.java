@@ -39,14 +39,8 @@ public record OrderPagination(boolean paged, int page, int size, boolean descend
         }
     }
 
-    public <T> List<T> select(List<T> matched) {
-        if (!paged) return matched;
-        List<T> ordered = descending ? matched.reversed() : matched;
-        long start = (long) (page - 1) * size;
-        if (start >= ordered.size()) return List.of();
-        int end = (int) Math.min(start + size, ordered.size());
-        return ordered.subList((int) start, end);
-    }
+    public int offset() { return (page - 1) * size; }
+    public int limit() { return paged ? size : Integer.MAX_VALUE; }
 
     private static DomainException invalid() {
         return new DomainException(ErrorCode.VALIDATION_ERROR);

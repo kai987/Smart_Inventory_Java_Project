@@ -384,6 +384,15 @@ impl Store {
     }
 
     pub fn update_stock(&mut self, id: &str, stock: i32) -> Result<Product, DomainError> {
+        self.update_stock_if_current(id, stock, None)
+    }
+
+    pub fn update_stock_if_current(
+        &mut self,
+        id: &str,
+        stock: i32,
+        expected: Option<i32>,
+    ) -> Result<Product, DomainError> {
         let index = self
             .products
             .iter()
@@ -391,6 +400,12 @@ impl Store {
             .ok_or_else(|| DomainError::new(Code::ProductNotFound))?;
         if stock < 0 {
             return Err(validation("stock", "Stock cannot be negative."));
+        }
+        if expected.is_some_and(|value| value < 0) {
+            return Err(validation("expectedStock", "Stock cannot be negative."));
+        }
+        if expected.is_some_and(|value| value != self.products[index].stock) {
+            return Err(DomainError::new(Code::StockConflict));
         }
         let mut replacement = self.products.clone();
         replacement[index].stock = stock;
@@ -526,18 +541,64 @@ impl Store {
     }
 
     pub fn orders_for_customer(&self, username: &str) -> Vec<Order> {
-        self.orders
-            .iter()
-            .filter(|order| order.customer_name.eq_ignore_ascii_case(username))
-            .cloned()
-            .collect()
+        self.order_window(Some(username), true, 0, usize::MAX, false)
+            .0
     }
 
     pub fn all_orders(&self, customer: Option<&str>) -> Vec<Order> {
-        match customer.map(str::trim).filter(|value| !value.is_empty()) {
-            Some(value) => self.orders_for_customer(value),
-            None => self.orders.clone(),
+        self.order_window(customer, false, 0, usize::MAX, false).0
+    }
+
+    pub(crate) fn order_window(
+        &self,
+        customer: Option<&str>,
+        exact: bool,
+        offset: usize,
+        limit: usize,
+        descending: bool,
+    ) -> (Vec<Order>, usize) {
+        let keyword = customer.unwrap_or_default().trim().to_ascii_lowercase();
+        if !exact && keyword.is_empty() {
+            let total = self.orders.len();
+            let selected = if descending {
+                self.orders
+                    .iter()
+                    .rev()
+                    .skip(offset)
+                    .take(limit)
+                    .cloned()
+                    .collect()
+            } else {
+                self.orders
+                    .iter()
+                    .skip(offset)
+                    .take(limit)
+                    .cloned()
+                    .collect()
+            };
+            return (selected, total);
         }
+        let mut selected = Vec::new();
+        let mut total = 0;
+        for i in 0..self.orders.len() {
+            let order = &self.orders[if descending {
+                self.orders.len() - 1 - i
+            } else {
+                i
+            }];
+            let matches = if exact {
+                order.customer_name.eq_ignore_ascii_case(&keyword)
+            } else {
+                order.customer_name.to_ascii_lowercase().contains(&keyword)
+            };
+            if matches {
+                if total >= offset && selected.len() < limit {
+                    selected.push(order.clone());
+                }
+                total += 1;
+            }
+        }
+        (selected, total)
     }
 
     pub fn summary(&self, threshold: i32) -> Summary {
@@ -547,6 +608,18 @@ impl Store {
             .fold(BigInt::from(0), |total, product| {
                 total + BigInt::from(product.price_yen) * BigInt::from(product.stock)
             });
+        let low_stock_products: Vec<_> = self
+            .products
+            .iter()
+            .filter(|product| product.stock <= threshold)
+            .map(|product| crate::domain::LowStockProduct {
+                id: product.id.clone(),
+                name: product.name.clone(),
+                name_ja: product.name_ja.clone(),
+                name_zh: product.name_zh.clone(),
+                stock: product.stock,
+            })
+            .collect();
         Summary {
             product_count: self.products.len(),
             total_stock: self
@@ -560,11 +633,8 @@ impl Store {
                 .iter()
                 .filter(|user| user.role == Role::Customer)
                 .count(),
-            low_stock_count: self
-                .products
-                .iter()
-                .filter(|product| product.stock <= threshold)
-                .count(),
+            low_stock_count: low_stock_products.len(),
+            low_stock_products,
             low_stock_threshold: threshold,
             inventory_value_yen: value.to_string(),
         }
