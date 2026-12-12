@@ -281,7 +281,7 @@ password: user123
 
 フロントエンドと Site は ESLint 10 を使用します。Site は ESLint 10 の peer 範囲をサポートするプラグインを明示的に構成し、未対応プラグインを強制インストールしません。以前の React・Next.js・Hooks・TypeScript・アクセシビリティ・import 検査の対応は [ルール対応表](site/tooling/eslint-rule-map.json) と回帰 fixture で管理します。Site の `lint` は型チェックも含み、警告も失敗として扱います。
 
-`package.json` の Minimatch override は、影響を受ける7～11.0.0だけを修正版11へ置き換え、旧APIを使う Minimatch 3 は変更しません。Site の Drizzle Kit は `0.31.11` に固定し、この版の実行モジュールが参照しない旧依存宣言 `@esbuild-kit/esm-loader` だけを、公式後継の `tsx@4.23.15` への npm alias で解決します。これは旧ローダー API の互換実装への置き換えではなく、他の Drizzle バージョンにも適用できる設定ではありません。参照の追加を検出すると失敗するガードと、分離した JS・TS・MJS 設定の生成テストで、既存スキーマ・マイグレーション・ジャーナルを変更しないことを確認します。
+`package.json` の Minimatch override は、7.0.0 以上 11.0.8 未満を修正版の `^11.0.12` に置き換え、旧APIを使う Minimatch 3 は変更しません。Site の Drizzle Kit は `0.31.11` に固定し、この版の実行モジュールが参照しない旧依存宣言 `@esbuild-kit/esm-loader` だけを、公式後継の `tsx@4.23.15` への npm alias で解決します。これは旧ローダー API の互換実装への置き換えではなく、他の Drizzle バージョンにも適用できる設定ではありません。参照の追加を検出すると失敗するガードと、分離した JS・TS・MJS 設定の生成テストで、既存スキーマ・マイグレーション・ジャーナルを変更しないことを確認します。
 
 既存の [source-map アダプター](site/tooling/framework-source-maps.mjs) は維持します。固定した Vinext・RSC の既存3フックに、実際の編集に対応する MagicString のマップを付加し、実行コードの出力バイトは変えません。このアダプターは警告をフィルターせず、動的 import グラフも変更しません。バージョン・配布ソースのハッシュが変わると、このガードは引き続き停止して再検証を求めます。
 

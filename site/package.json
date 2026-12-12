@@ -32,8 +32,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.66.0",
-    "@cloudflare/workers-types": "5.20261029.1",
+    "@cloudflare/vite-plugin": "1.72.2",
+    "@cloudflare/workers-types": "5.20261201.1",
     "@eslint-react/eslint-plugin": "5.28.8",
     "@jridgewell/trace-mapping": "0.3.31",
     "@next/eslint-plugin-next": "16.4.3",
@@ -58,10 +58,10 @@
     "vinext": "1.0.1",
     "vite": "8.3.5",
     "vitest": "4.1.12",
-    "wrangler": "4.155.0"
+    "wrangler": "4.171.0"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "^11.0.5",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.12",
     "drizzle-kit@0.31.11": {
       "@esbuild-kit/esm-loader": "npm:tsx@4.23.15"
     },
